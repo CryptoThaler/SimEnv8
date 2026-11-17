@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Tiny Bangkok</title>
+<meta name="description" content="A miniature, stylised 3D model of central Bangkok you can pan, zoom and rotate.">
+<meta name="theme-color" content="#dfe5e8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e0572f'/%3E%3Cpath d='M16 4l3 9h-6zM9 14h14l2 6H7zM6 21h20v6H6z' fill='%23fff7e6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body data-mode="day">
+<canvas id="view" aria-label="3D model of Bangkok"></canvas>
+<div class="tilt top"></div><div class="tilt top t2"></div>
+<div class="tilt bottom"></div><div class="tilt bottom t2"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="bar panel">
+  <a class="mark" href="./" aria-label="Tiny Bangkok, reset view"><b>tiny</b><span>bangkok</span><i lang="th">กรุงเทพฯ</i></a>
+  <div class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Find a district or landmark" autocomplete="off" spellcheck="false" aria-label="Find a district or landmark">
+    <ul id="hits" hidden></ul>
+  </div>
+</header>
+
+<nav class="rail panel" aria-label="Map controls">
+  <button id="compass" title="Face north"><svg viewBox="0 0 24 24"><g id="needle"><path d="M12 3l3.6 9H8.4z" fill="currentColor" stroke="none"/><path d="M12 21l-3.6-9h7.2z"/></g></svg></button>
+  <hr>
+  <button id="zin" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="zout" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="rot" title="Rotate"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
+  <hr>
+  <button id="mode" title="Time of day"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
+  <button id="share" title="Copy link to this view"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+  <button id="info" title="About"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+</nav>
+
+<div class="mini panel"><canvas id="mini" width="320" height="216" aria-label="Overview map"></canvas></div>
+<div class="credit panel">Stylised model · not to scale</div>
+
+<dialog id="about" class="panel">
+  <h2>Tiny Bangkok</h2>
+  <p>A hand-laid, procedurally filled miniature of central Bangkok: the Chao Phraya, Rattanakosin, Silom and Sathorn, Siam, and Sukhumvit out to Ekkamai.</p>
+  <p>It is a toy, not a map. Streets and buildings are generated; rivers, parks, main roads and landmarks are placed by hand and only approximately.</p>
+  <p class="keys"><b>Drag</b> to pan · <b>scroll / pinch</b> to zoom · <b>right-drag, shift-drag or twist</b> to rotate · <b>Q / E</b> rotate · <b>arrows</b> pan</p>
+  <p id="stats" class="dim"></p>
+  <p class="dim">Rendered with three.js (MIT).</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<div id="toast" class="panel" hidden></div>
+<div id="loader"><div><b>tiny</b><span>bangkok</span><p>Laying out the city…</p></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
