@@ -1,7 +1,10 @@
 import * as THREE from 'three';
-import { buildCity } from './city.js';
+import { fetchCity, buildCity } from './osm.js';
 import { makeTextures, makeSkyScene } from './textures.js';
-import { BOUNDS as B, PLACES } from './data.js';
+import { PLACES } from './places.js';
+
+// must match the bounds in tools/extract_osm.py (metres / 10)
+const B = { minX: -700, maxX: 700, minZ: -500, maxZ: 450 };
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -30,9 +33,9 @@ scene.add(hemi, sun, sun.target);
 
 // ---------- look presets ----------
 const MODES = {
-  day: { sun: [-0.62, 0.74, 0.3], sunCol: '#fff1dc', sunI: 3.3, sky: '#d9e8ff', gnd: '#a3988a', hemiI: 1.15, env: 0.6, emis: 0, exp: 0.95, bg: '#c9d0c8' },
-  dusk: { sun: [-0.86, 0.3, 0.2], sunCol: '#ff9a58', sunI: 3.0, sky: '#a7a4dc', gnd: '#6e5c5a', hemiI: 0.75, env: 0.4, emis: 1.0, exp: 0.95, bg: '#c9a898' },
-  night: { sun: [0.45, 0.72, 0.4], sunCol: '#8fb0ff', sunI: 0.5, sky: '#3a4f86', gnd: '#161a26', hemiI: 0.7, env: 0.1, emis: 2.4, exp: 1.0, bg: '#0d1422' },
+  day: { sun: [-0.5, 0.62, -0.6], sunCol: '#fff1dc', sunI: 3.4, sky: '#d9e8ff', gnd: '#a3988a', hemiI: 0.95, env: 0.45, emis: 0, exp: 0.95, bg: '#c9d0c8' },
+  dusk: { sun: [-0.82, 0.3, -0.45], sunCol: '#ff9a58', sunI: 3.0, sky: '#a7a4dc', gnd: '#6e5c5a', hemiI: 0.75, env: 0.4, emis: 1.0, exp: 0.95, bg: '#c9a898' },
+  night: { sun: [0.4, 0.72, -0.5], sunCol: '#8fb0ff', sunI: 0.5, sky: '#3a4f86', gnd: '#161a26', hemiI: 0.7, env: 0.1, emis: 2.4, exp: 1.0, bg: '#0d1422' },
 };
 const ORDER = ['day', 'dusk', 'night'];
 let modeName = 'day';
@@ -106,15 +109,18 @@ function flyTo(to, dur = 900) {
 
 // ---------- build ----------
 let city, cars, trains, boats, labels = [], miniBase;
-function build() {
-  city = buildCity({ mobile });
+async function build() {
+  const data = await fetchCity('data/city.bin', (f) => { $('#loader p').textContent = `Loading OpenStreetMap data… ${Math.round(f * 100)}%`; });
+  $('#loader p').textContent = 'Building the city…';
+  await new Promise((r) => setTimeout(r, 30));
+  city = buildCity(data, { mobile });
   const tx = makeTextures(renderer.capabilities.getMaxAnisotropy());
 
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(makeSkyScene(), 0.03).texture;
   pm.dispose();
 
-  const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+  const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, ...o });
   mats = {
     glass: std({ map: tx.glass, emissiveMap: tx.glassE, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.25, metalness: 0.3 }),
     office: std({ map: tx.office, emissiveMap: tx.officeE, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.82, metalness: 0.02 }),
@@ -122,7 +128,7 @@ function build() {
     plain: std({ roughness: 0.85, metalness: 0 }),
     flat: std({ roughness: 0.95, metalness: 0 }),
     road: std({ map: tx.road, roughness: 0.9, metalness: 0, emissive: 0xffb060, emissiveIntensity: 0 }),
-    water: new THREE.MeshStandardMaterial({ color: '#3f837d', roughness: 0.1, metalness: 0.35 }),
+    water: new THREE.MeshStandardMaterial({ color: '#3f837d', roughness: 0.1, metalness: 0.35, flatShading: true }),
     tree: new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }),
     car: new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.1, emissive: 0xffffff, emissiveIntensity: 0 }),
   };
@@ -131,6 +137,7 @@ function build() {
   };
   for (const k of ['glass', 'office', 'resi', 'plain']) for (const g of city[k].geometries()) add(g, mats[k], true, true);
   add(city.flat.geometry(), mats.flat, false, true);
+  add(city.minor.geometry(), mats.flat, false, true);
   add(city.roadBuf.geometry(), mats.road, false, true);
   add(city.elevBuf.geometry(), mats.road, true, true);
   add(city.infra.geometry(), mats.plain, true, true);
@@ -170,14 +177,15 @@ function build() {
     let r = rnd() * total, pi = 0;
     while (r > city.carPaths[pi].len && pi < city.carPaths.length - 1) { r -= city.carPaths[pi].len; pi++; }
     const pth = city.carPaths[pi], dir = rnd() < 0.5 ? 1 : -1, bus = rnd() < 0.07;
-    cars.list.push({ pth, s: rnd() * pth.len, dir, off: 0.32 + (rnd() < 0.5 ? 0 : 0.55), v: (pth.y > 1 ? 5 : 2.6) * (0.75 + rnd() * 0.5), len: bus ? 1.1 : 0.46, wd: bus ? 0.26 : 0.2, ht: bus ? 0.32 : 0.17 });
+    cars.list.push({ pth, s: rnd() * pth.len, dir, off: pth.w * (rnd() < 0.5 ? 0.14 : 0.36), v: (pth.y > 1 ? 5 : 2.6) * (0.75 + rnd() * 0.5), len: bus ? 1.1 : 0.46, wd: bus ? 0.26 : 0.2, ht: bus ? 0.32 : 0.17 });
     cars.mesh.setColorAt(k, col.set(bus ? (rnd() < 0.5 ? '#e8772e' : '#3b6fb5') : CARC[(rnd() * CARC.length) | 0]));
   }
-  trains = { mesh: inst(city.btsPaths.length * 3 * 4, mats.car), list: [] };
-  city.btsPaths.forEach((pth, i) => { for (let k = 0; k < 3; k++) trains.list.push({ pth, s: (pth.len * (k + 0.3)) / 3, dir: k & 1 ? 1 : -1 }); });
+  const tl = [];
+  city.btsPaths.forEach((pth) => { const n = Math.max(1, Math.round(pth.len / 160)); for (let k = 0; k < n; k++) tl.push({ pth, s: (pth.len * (k + 0.3)) / n, dir: k & 1 ? 1 : -1 }); });
+  trains = { mesh: inst(tl.length * 4, mats.car), list: tl };
   for (let k = 0; k < trains.mesh.count; k++) trains.mesh.setColorAt(k, col.set(k % 4 === 0 ? '#e9ecee' : '#f6f7f5'));
   trains.mesh.castShadow = true;
-  const nB = 28; boats = { mesh: inst(nB, mats.car), list: [] };
+  const nB = city.riverPath ? 34 : 0; boats = { mesh: inst(Math.max(1, nB), mats.car), list: [] };
   for (let k = 0; k < nB; k++) {
     const big = rnd() < 0.25;
     boats.list.push({ pth: city.riverPath, s: rnd() * city.riverPath.len, dir: rnd() < 0.5 ? 1 : -1, off: 2 + rnd() * 9, v: big ? 0.9 : 1.6 + rnd(), len: big ? 3.2 : 1.5, wd: big ? 0.7 : 0.28, ht: big ? 0.45 : 0.18 });
@@ -188,9 +196,9 @@ function build() {
   const host = $('#labels');
   for (const pl of PLACES) {
     const el = document.createElement('div'); el.className = `lb t${pl.t} off`; el.textContent = pl.n;
-    el.onclick = () => flyTo({ x: pl.x * 100, z: -pl.y * 100, h: pl.t === 1 ? 240 : 110 });
+    el.onclick = () => flyTo({ x: pl.x / 10, z: pl.z / 10, h: pl.t === 1 ? 240 : 110 });
     host.appendChild(el);
-    labels.push({ el, pos: new THREE.Vector3(pl.x * 100, pl.h || 0.5, -pl.y * 100), t: pl.t, on: false });
+    labels.push({ el, pos: new THREE.Vector3(pl.x / 10, (pl.h || 5) / 10, pl.z / 10), t: pl.t, on: false });
   }
 
   // minimap
@@ -199,7 +207,7 @@ function build() {
   city.paintMinimap(miniBase);
 
   const tris = ['glass', 'office', 'resi', 'plain'].reduce((a, k) => a + city[k].tris, 0);
-  $('#stats').textContent = `${city.stats.buildings.toLocaleString()} buildings · ${city.stats.trees.toLocaleString()} trees · ${Math.round(tris / 1000)}k building triangles`;
+  $('#stats').textContent = `${city.stats.buildings.toLocaleString()} buildings · ${city.stats.trees.toLocaleString()} trees · ${(tris / 1e6).toFixed(1)}M building triangles`;
 }
 
 // ---------- per-frame helpers ----------
@@ -259,7 +267,7 @@ function updateShadow() {
   sun.target.position.set(tx, 0, tz); sun.target.updateMatrixWorld();
   sun.position.set(tx + look.sun.x * 1800, look.sun.y * 1800, tz + look.sun.z * 1800);
   if (sc.right !== S) { sc.left = -S; sc.right = S; sc.top = S; sc.bottom = -S; sc.near = 100; sc.far = 3600; sc.updateProjectionMatrix(); }
-  sun.shadow.normalBias = texel * 1.6;
+  sun.shadow.normalBias = texel * 1.2;
   renderer.shadowMap.needsUpdate = true;
 }
 
@@ -377,7 +385,7 @@ $('#share').onclick = async () => {
 
 { // search
   const q = $('#q'), hits = $('#hits'); let list = [], sel = 0;
-  const pick = (pl) => { flyTo({ x: pl.x * 100, z: -pl.y * 100, h: pl.t === 1 ? 240 : 110 }, 1200); hits.hidden = true; q.value = pl.n; q.blur(); };
+  const pick = (pl) => { flyTo({ x: pl.x / 10, z: pl.z / 10, h: pl.t === 1 ? 240 : 110 }, 1200); hits.hidden = true; q.value = pl.n; q.blur(); };
   const draw = () => {
     hits.replaceChildren(...list.map((pl, k) => {
       const li = document.createElement('li'); if (k === sel) li.className = 'on';
@@ -402,14 +410,14 @@ $('#share').onclick = async () => {
 }
 
 // ---------- go ----------
-requestAnimationFrame(() => setTimeout(() => {
+requestAnimationFrame(() => setTimeout(async () => {
   try {
-    build(); setMode('day', true); applyCamera();
+    await build(); setMode('day', true); applyCamera();
     window.tinyBangkok = { cam, flyTo, setMode, apply: applyCamera, stats: city.stats };
     requestAnimationFrame(frame);
     $('#loader').classList.add('done');
   } catch (err) {
     console.error(err);
-    $('#loader p').textContent = 'This browser could not start the 3D view (WebGL is required).';
+    $('#loader p').textContent = /webgl/i.test(String(err)) ? 'This browser could not start the 3D view (WebGL is required).' : `Could not load the city: ${err.message}`;
   }
 }, 30));

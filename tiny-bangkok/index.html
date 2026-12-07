@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Tiny Bangkok</title>
-<meta name="description" content="A miniature, stylised 3D model of central Bangkok you can pan, zoom and rotate.">
+<meta name="description" content="A miniature 3D model of central Bangkok built from OpenStreetMap data. Pan, zoom and rotate.">
 <meta name="theme-color" content="#dfe5e8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e0572f'/%3E%3Cpath d='M16 4l3 9h-6zM9 14h14l2 6H7zM6 21h20v6H6z' fill='%23fff7e6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -38,15 +38,15 @@
 </nav>
 
 <div class="mini panel"><canvas id="mini" width="320" height="216" aria-label="Overview map"></canvas></div>
-<div class="credit panel">Stylised model · not to scale</div>
+<div class="credit panel">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
 
 <dialog id="about" class="panel">
   <h2>Tiny Bangkok</h2>
-  <p>A hand-laid, procedurally filled miniature of central Bangkok: the Chao Phraya, Rattanakosin, Silom and Sathorn, Siam, and Sukhumvit out to Ekkamai.</p>
-  <p>It is a toy, not a map. Streets and buildings are generated; rivers, parks, main roads and landmarks are placed by hand and only approximately.</p>
+  <p>A miniature of central Bangkok, 14 × 9.5 km around Siam, built from real OpenStreetMap data: every mapped building footprint, road, rail line, canal and park, at true scale.</p>
+  <p>Heights come from OpenStreetMap where mappers recorded them (height or number of floors). Elsewhere they are estimated from the building type, so most low-rise heights are approximate. Colours, windows and trees are stylised.</p>
   <p class="keys"><b>Drag</b> to pan · <b>scroll / pinch</b> to zoom · <b>right-drag, shift-drag or twist</b> to rotate · <b>Q / E</b> rotate · <b>arrows</b> pan</p>
   <p id="stats" class="dim"></p>
-  <p class="dim">Rendered with three.js (MIT).</p>
+  <p class="dim">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License. Extract via BBBike. Rendered with three.js (MIT).</p>
   <form method="dialog"><button>Close</button></form>
 </dialog>
 
